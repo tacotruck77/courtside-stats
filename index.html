@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Courtside">
+<meta name="theme-color" content="#111317">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Courtside Stats</title>
+<style>
+:root{
+  --bg:#111317; --card:#1b1e24; --card2:#242830; --line:#2e333c;
+  --text:#f2f3f5; --mute:#9aa1ad; --accent:#ff8a1f;
+  --good:#2fb36d; --bad:#e0484f; --blue:#3d8bfd; --gold:#d9b44a;
+  --safe-b:env(safe-area-inset-bottom); --safe-t:env(safe-area-inset-top);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overscroll-behavior:none}
+body{padding:calc(var(--safe-t) + 8px) 14px calc(var(--safe-b) + 84px);min-height:100vh}
+h1{font-size:28px;margin:6px 0 14px;letter-spacing:.3px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--mute);margin:22px 0 8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.btn{background:var(--card2);border-radius:12px;padding:12px 14px;font-weight:600}
+.btn.pri{background:var(--accent);color:#1a1000}
+.btn.danger{background:#3a1f22;color:#ff8f95}
+.btn.full{width:100%;display:block;margin-top:8px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--card2);font-size:12px;color:var(--mute)}
+.pill.live{background:#3a2610;color:var(--accent)}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:4px 0 10px}
+label{font-size:13px;color:var(--mute)}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:3px;margin:4px 0 10px}
+.seg button{flex:1;background:none;padding:9px;border-radius:8px;color:var(--mute);font-weight:600}
+.seg button.on{background:var(--accent);color:#1a1000}
+/* tabs */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(17,19,23,.96);border-top:1px solid var(--line);padding:6px 8px calc(var(--safe-b) + 6px);backdrop-filter:blur(10px);z-index:5}
+nav button{flex:1;background:none;color:var(--mute);padding:8px 0;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:20px;line-height:1}
+nav button.on{color:var(--accent)}
+/* kid chips */
+.kids{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kid{background:var(--card);border-radius:14px;padding:12px 6px;text-align:center}
+.kid .num{font-size:26px;font-weight:800;color:var(--accent)}
+.kid .nm{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kid.on{outline:2px solid var(--accent)}
+/* box line */
+.box{display:grid;grid-template-columns:repeat(10,1fr);text-align:center;margin-top:10px;gap:2px}
+.box div{font-size:11px;color:var(--mute);font-weight:600}
+.box b{display:block;font-size:17px;color:var(--text);margin-top:2px}
+.shoot{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-top:8px;font-size:13px;color:var(--mute)}
+.shoot b{color:var(--text)}
+/* tracker */
+.top{position:sticky;top:0;z-index:3;background:var(--bg);padding:calc(var(--safe-t) + 4px) 0 6px;margin:calc(-1 * var(--safe-t) - 8px) 0 6px}
+.score{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:16px;padding:10px 12px}
+.score .t{text-align:center;flex:1}
+.score .t .lab{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+.score .t .v{font-size:30px;font-weight:800}
+.score .adj{display:flex;gap:4px;justify-content:center;margin-top:2px}
+.score .adj button{background:var(--card2);border-radius:8px;padding:4px 9px;font-weight:700;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.tap{border-radius:14px;padding:14px 4px;min-height:70px;font-weight:800;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .06s}
+.tap:active{transform:scale(.95)}
+.tap small{font-weight:600;font-size:11px;opacity:.85}
+.tap.make{background:var(--good);color:#04170c}
+.tap.miss{background:var(--bad);color:#200406}
+.tap.oth{background:#e9a23b;color:#231400}
+.tap.neg{background:#5b3a3d;color:#ffd4d6}
+.tap.flash{animation:fl .35s}
+@keyframes fl{0%{filter:brightness(1.8)}100%{filter:none}}
+.clock{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:10px 12px;margin-top:8px}
+.clock .time{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.clock .go{padding:10px 14px;border-radius:10px;font-weight:800}
+.clock .go.in{background:var(--good);color:#04170c}
+.clock .go.out{background:var(--card2);color:var(--text)}
+.per{display:flex;gap:6px;margin-top:8px}
+.per button{flex:1;background:var(--card2);border-radius:10px;padding:8px 0;font-weight:700;color:var(--mute)}
+.per button.on{background:var(--blue);color:#fff}
+.log{font-size:13px;color:var(--mute);max-height:170px;overflow:auto}
+.log div{padding:5px 0;border-bottom:1px solid var(--line);display:flex}
+.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 96px);transform:translateX(-50%);background:#000c;color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.gitem{display:block;width:100%;text-align:left;background:var(--card)}
+.res{font-weight:800}
+.res.W{color:var(--good)} .res.L{color:var(--bad)} .res.T{color:var(--mute)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav">
+  <button data-tab="games"><span class="ic">🏀</span>Games</button>
+  <button data-tab="kids"><span class="ic">👟</span>Kids</button>
+  <button data-tab="sync"><span class="ic">⇅</span>Sync</button>
+</nav>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" class="hidden">
+
+<script>
+/* ===== Storage ===== */
+const KEY='courtside.v1';
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.players)return s}catch(e){}return{device:uid(),players:[],games:[],activeGame:null,lastSync:null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save — storage full?')}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+let S=load(); if(!S.device){S.device=uid();save()}
+
+/* ===== Stats ===== */
+const EV={
+ FTM:{label:'Made FT',cls:'make'},P2M:{label:'Made 2PT',cls:'make'},P3M:{label:'Made 3PT',cls:'make'},
+ FTX:{label:'Missed FT',cls:'miss'},P2X:{label:'Missed 2PT',cls:'miss'},P3X:{label:'Missed 3PT',cls:'miss'},
+ OREB:{label:'Off Reb',cls:'oth'},DREB:{label:'Def Reb',cls:'oth'},AST:{label:'Assist',cls:'oth'},
+ STL:{label:'Steal',cls:'oth'},BLK:{label:'Block',cls:'oth'},DEF:{label:'Good Def',cls:'oth'},
+ TOV:{label:'Turnover',cls:'neg'},PF:{label:'Foul',cls:'neg'}
+};
+function stats(g){
+  const c={};Object.keys(EV).forEach(k=>c[k]=0);
+  (g.events||[]).forEach(e=>{if(c[e.t]!==undefined)c[e.t]++});
+  const fgm=c.P2M+c.P3M, fga=fgm+c.P2X+c.P3X;
+  const pts=c.FTM+2*c.P2M+3*c.P3M, reb=c.OREB+c.DREB;
+  const fta=c.FTM+c.FTX, p3a=c.P3M+c.P3X;
+  const eff=pts+reb+c.AST+c.STL+c.BLK-(fga-fgm)-(fta-c.FTM)-c.TOV;
+  const secs=courtSecs(g);
+  return {...c,pts,reb,fgm,fga,fta,p3a,eff,min:Math.round(secs/60),secs,
+    fgp:pct(fgm,fga),p3p:pct(c.P3M,p3a),ftp:pct(c.FTM,fta)};
+}
+function pct(m,a){return a?Math.round(100*m/a)+'%':'—'}
+function courtSecs(g){let s=g.courtSecs||0;if(g.onSince)s+=(Date.now()-g.onSince)/1000;return Math.max(0,s)}
+function fmtClock(s){s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function result(g){if(g.us==null||g.them==null||(g.us===0&&g.them===0))return'';return g.us>g.them?'W':g.us<g.them?'L':'T'}
+
+/* ===== Helpers ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),1500)}
+const player=id=>S.players.find(p=>p.id===id)||{name:'(removed)',num:''};
+const touch=g=>{g.updated=Date.now()};
+function fmtDate(d){try{return new Date(d+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}catch(e){return d}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+
+function boxHTML(st){
+  const cols=[['EFF',st.eff],['PTS',st.pts],['REB',st.reb],['AST',st.AST],['BLK',st.BLK],['STL',st.STL],['DEF',st.DEF],['TOV',st.TOV],['PF',st.PF],['MIN',st.min]];
+  return `<div class="box">${cols.map(([k,v])=>`<div>${k}<b>${v}</b></div>`).join('')}</div>
+  <div class="shoot"><div>FG <b>${st.fgm}/${st.fga}</b> ${st.fgp}</div><div>3PT <b>${st.P3M}/${st.p3a}</b> ${st.p3p}</div><div>FT <b>${st.FTM}/${st.fta}</b> ${st.ftp}</div></div>`;
+}
+
+/* ===== Router ===== */
+let view={tab:'games'};
+function go(v){view=v;render();window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go({tab:b.dataset.tab}));
+
+function render(){
+  clearInterval(render._clk);
+  const nav=$('#nav');
+  nav.classList.toggle('hidden',view.tab==='track');
+  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===view.tab));
+  ({games:vGames,kids:vKids,sync:vSync,newgame:vNewGame,track:vTrack,game:vGame,editkid:vEditKid})[view.tab]();
+}
+
+/* ===== Games list ===== */
+function vGames(){
+  const live=S.games.find(g=>g.id===S.activeGame);
+  let filt=view.kid||'all';
+  const list=S.games.filter(g=>!g.deleted&&(filt==='all'||g.playerId===filt)).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created));
+  $('#app').innerHTML=`
+  <h1>Games</h1>
+  ${live?`<div class="card" style="border:1px solid var(--accent)"><div class="row"><span class="pill live">● IN PROGRESS</span><span class="sp"></span></div>
+     <div style="margin-top:8px;font-weight:700">#${esc(player(live.playerId).num)} ${esc(player(live.playerId).name)} vs ${esc(live.opp||'Opponent')}</div>
+     <button class="btn pri full" id="resume">Resume tracking</button></div>`:''}
+  ${S.players.length?`<button class="btn pri full" id="newg" style="padding:16px;font-size:17px">＋ New game</button>`:
+    `<div class="card"><b>Start by adding your kids.</b><div class="mute small" style="margin-top:4px">Name and jersey number for each.</div><button class="btn pri full" id="addk">Add a kid</button></div>`}
+  ${S.players.length>1?`<div class="seg" style="margin-top:14px"><button data-k="all" class="${filt==='all'?'on':''}">All</button>${S.players.map(p=>`<button data-k="${p.id}" class="${filt===p.id?'on':''}">${esc(p.name.split(' ')[0])}</button>`).join('')}</div>`:''}
+  <h2>${list.length} game${list.length===1?'':'s'}</h2>
+  ${list.map(g=>{const st=stats(g),p=player(g.playerId),r=result(g);return`
+    <button class="card gitem" data-g="${g.id}">
+      <div class="row"><b>#${esc(p.num)} ${esc(p.name)}</b><span class="sp"></span>${g.us!=null&&(g.us||g.them)?`<span class="res ${r}">${r} ${g.us}-${g.them}</span>`:''}</div>
+      <div class="row small mute" style="margin-top:2px"><span>vs ${esc(g.opp||'Opponent')} · ${g.home?'Home':'Away'}</span><span class="sp"></span><span>${fmtDate(g.date)}</span></div>
+      ${boxHTML(st)}
+      ${g.notes?`<div class="small mute" style="margin-top:8px">Notes: ${esc(g.notes)}</div>`:''}
+    </button>`}).join('')||'<div class="mute">No games yet.</div>'}`;
+  $('#resume')&&($('#resume').onclick=()=>go({tab:'track',id:live.id}));
+  $('#newg')&&($('#newg').onclick=()=>go({tab:'newgame'}));
+  $('#addk')&&($('#addk').onclick=()=>go({tab:'editkid'}));
+  document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>go({tab:'games',kid:b.dataset.k}));
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>go({tab:'game',id:b.dataset.g}));
+}
+
+/* ===== New game ===== */
+function vNewGame(){
+  let pid=S.players.length===1?S.players[0].id:(view.pid||null), home=true;
+  const draw=()=>{
+  $('#app').innerHTML=`
+  <div class="row"><button class="btn" id="back">‹ Back</button></div>
+  <h1>New game</h1>
+  <label>Who's playing?</label>
+  <div class="kids" style="margin:6px 0 12px">${S.players.map(p=>`<button class="kid ${pid===p.id?'on':''}" data-p="${p.id}"><div class="num">${esc(p.num)}</div><div class="nm">${esc(p.name)}</div></button>`).join('')}</div>
+  <label>Opponent</label><input id="opp" placeholder="e.g. Abington Comets" value="${esc(view.opp||'')}">
+  <label>Date</label><input id="date" type="date" value="${today()}">
+  <div class="seg"><button data-h="1" class="${home?'on':''}">Home</button><button data-h="0" class="${!home?'on':''}">Away</button></div>
+  <label>Notes (league, tournament…)</label><input id="notes" placeholder="Optional" value="${esc(view.notes||'')}">
+  <button class="btn pri full" id="start" style="padding:16px;font-size:17px">Start tracking</button>`;
+  $('#back').onclick=()=>go({tab:'games'});
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{view.opp=$('#opp').value;view.notes=$('#notes').value;pid=b.dataset.p;draw()});
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{view.opp=$('#opp').value;view.notes=$('#notes').value;home=b.dataset.h==='1';draw()});
+  $('#start').onclick=()=>{
+    if(!pid)return toast('Pick a kid first');
+    if(S.activeGame){const a=S.games.find(g=>g.id===S.activeGame);if(a)endGame(a)}
+    const g={id:uid(),playerId:pid,opp:$('#opp').value.trim(),date:$('#date').value||today(),home,notes:$('#notes').value.trim(),
+      us:0,them:0,period:1,events:[],courtSecs:0,onSince:null,done:false,created:new Date().toISOString(),updated:Date.now(),device:S.device};
+    S.games.push(g);S.activeGame=g.id;save();go({tab:'track',id:g.id});
+  };
+  };draw();
+}
+
+/* ===== Tracker ===== */
+function endGame(g){if(g.onSince){g.courtSecs=courtSecs(g);g.onSince=null}g.done=true;touch(g);if(S.activeGame===g.id)S.activeGame=null;save()}
+function vTrack(){
+  const g=S.games.find(x=>x.id===view.id); if(!g)return go({tab:'games'});
+  const p=player(g.playerId);
+  const st=stats(g);
+  const order=['FTM','P2M','P3M','FTX','P2X','P3X','OREB','DREB','AST','STL','BLK','DEF','TOV','PF'];
+  const sub={FTM:st.FTM+'/'+st.fta,P2M:st.P2M+'/'+(st.P2M+st.P2X),P3M:st.P3M+'/'+st.p3a,FTX:st.FTX,P2X:st.P2X,P3X:st.P3X,
+             OREB:st.OREB,DREB:st.DREB,AST:st.AST,STL:st.STL,BLK:st.BLK,DEF:st.DEF,TOV:st.TOV,PF:st.PF};
+  const perLabel=n=>n<=4?'Q'+n:'OT'+(n>5?n-4:'');
+  $('#app').innerHTML=`
+  <div class="top">
+    <div class="row" style="margin-bottom:8px"><button class="btn" id="back">‹ Games</button><span class="sp"></span>
+      <b>#${esc(p.num)} ${esc(p.name)}</b><span class="sp"></span><button class="btn pri" id="end">End</button></div>
+    <div class="score">
+      <div class="t"><div class="lab">${g.home?'Home':'Away'} · Us</div><div class="v" id="us">${g.us}</div>
+        <div class="adj"><button data-s="us" data-d="-1">−</button><button data-s="us" data-d="1">+1</button><button data-s="us" data-d="2">+2</button><button data-s="us" data-d="3">+3</button></div></div>
+      <div class="t"><div class="lab">${esc(g.opp||'Them')}</div><div class="v" id="them">${g.them}</div>
+        <div class="adj"><button data-s="them" data-d="-1">−</button><button data-s="them" data-d="1">+1</button><button data-s="them" data-d="2">+2</button><button data-s="them" data-d="3">+3</button></div></div>
+    </div>
+  </div>
+  <div class="card" style="padding:10px 12px">${boxHTML(st)}</div>
+  <div class="clock"><div><div class="small mute">On court</div><div class="time" id="clk">${fmtClock(courtSecs(g))}</div></div><span class="sp"></span>
+    <button class="go ${g.onSince?'out':'in'}" id="inout">${g.onSince?'Sub out':'Check in'}</button></div>
+  <div class="per">${[1,2,3,4,5].map(n=>`<button data-per="${n}" class="${g.period===n?'on':''}">${perLabel(n)}</button>`).join('')}</div>
+  <div class="grid">${order.map(k=>`<button class="tap ${EV[k].cls}" data-e="${k}">${EV[k].label}<small>${sub[k]}</small></button>`).join('')}
+    <button class="tap" style="background:var(--card2);color:var(--text)" id="undo">↶ Undo<small>${g.events.length?EV[g.events[g.events.length-1].t].label:'—'}</small></button></div>
+  <h2>Play log</h2>
+  <div class="card log">${g.events.slice().reverse().map(e=>`<div><span>${perLabel(e.p)}</span><span class="sp"></span><span>${EV[e.t].label}</span></div>`).join('')||'Tap a button to log a play.'}</div>
+  <div class="small mute" style="text-align:center;margin:10px 0">Everything saves on this phone as you tap. No signal needed.</div>`;
+  $('#back').onclick=()=>go({tab:'games'});
+  $('#end').onclick=()=>{if(confirm('End this game and save it?')){endGame(g);toast('Game saved');go({tab:'game',id:g.id})}};
+  document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.e;g.events.push({t,p:g.period,ts:Date.now()});
+    if(t==='FTM')g.us+=1;if(t==='P2M')g.us+=2;if(t==='P3M')g.us+=3;
+    touch(g);save();vTrack();const nb=document.querySelector(`[data-e="${t}"]`);nb&&nb.classList.add('flash');
+  });
+  $('#undo').onclick=()=>{const e=g.events.pop();if(!e)return;const v={FTM:1,P2M:2,P3M:3}[e.t];if(v)g.us=Math.max(0,g.us-v);touch(g);save();vTrack();toast('Undid '+EV[e.t].label)};
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{g[b.dataset.s]=Math.max(0,g[b.dataset.s]+(+b.dataset.d));touch(g);save();vTrack()});
+  document.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{g.period=+b.dataset.per;touch(g);save();vTrack()});
+  $('#inout').onclick=()=>{if(g.onSince){g.courtSecs=courtSecs(g);g.onSince=null}else g.onSince=Date.now();touch(g);save();vTrack()};
+  clearInterval(render._clk);
+  render._clk=setInterval(()=>{const c=$('#clk');if(c&&g.onSince)c.textContent=fmtClock(courtSecs(g))},1000);
+}
+
+/* ===== Game detail / edit ===== */
+function vGame(){
+  const g=S.games.find(x=>x.id===view.id); if(!g)return go({tab:'games'});
+  const p=player(g.playerId),st=stats(g),r=result(g);
+  $('#app').innerHTML=`
+  <div class="row"><button class="btn" id="back">‹ Games</button></div>
+  <h1 style="margin-bottom:2px">#${esc(p.num)} ${esc(p.name)}</h1>
+  <div class="mute">vs ${esc(g.opp||'Opponent')} · ${g.home?'Home':'Away'} · ${fmtDate(g.date)}</div>
+  <div class="card" style="margin-top:12px">
+    <div class="row"><span class="res ${r}" style="font-size:22px">${r?r+' ':''}${g.us}-${g.them}</span><span class="sp"></span>${!g.done?'<span class="pill live">● IN PROGRESS</span>':''}</div>
+    ${boxHTML(st)}
+    <div class="shoot" style="margin-top:6px"><div>OREB <b>${st.OREB}</b></div><div>DREB <b>${st.DREB}</b></div><div>Time <b>${fmtClock(st.secs)}</b></div></div>
+  </div>
+  <button class="btn pri full" id="track">${g.done?'Reopen & fix stats':'Resume tracking'}</button>
+  <h2>Details</h2>
+  <label>Opponent</label><input id="opp" value="${esc(g.opp)}">
+  <label>Date</label><input id="date" type="date" value="${esc(g.date)}">
+  <div class="row"><div class="sp"><label>Our score</label><input id="us" type="number" inputmode="numeric" value="${g.us}"></div><div class="sp"><label>Their score</label><input id="them" type="number" inputmode="numeric" value="${g.them}"></div></div>
+  <label>Minutes on court</label><input id="min" type="number" inputmode="numeric" value="${st.min}">
+  <div class="seg"><button data-h="1" class="${g.home?'on':''}">Home</button><button data-h="0" class="${!g.home?'on':''}">Away</button></div>
+  <label>Notes</label><textarea id="notes" rows="2">${esc(g.notes)}</textarea>
+  <button class="btn full" id="savebtn">Save details</button>
+  <button class="btn danger full" id="del" style="margin-top:22px">Delete game</button>`;
+  $('#back').onclick=()=>go({tab:'games'});
+  $('#track').onclick=()=>{if(g.done){g.done=false;S.activeGame=g.id;touch(g);save()}go({tab:'track',id:g.id})};
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{g.home=b.dataset.h==='1';touch(g);save();vGame()});
+  $('#savebtn').onclick=()=>{
+    g.opp=$('#opp').value.trim();g.date=$('#date').value||g.date;g.us=Math.max(0,+$('#us').value||0);g.them=Math.max(0,+$('#them').value||0);
+    const m=Math.max(0,+$('#min').value||0);if(m!==st.min){g.courtSecs=m*60;g.onSince=null}
+    g.notes=$('#notes').value.trim();touch(g);save();toast('Saved');vGame();
+  };
+  $('#del').onclick=()=>{if(confirm('Delete this game? This also removes it from the other phone at the next sync.')){g.deleted=true;g.events=[];touch(g);if(S.activeGame===g.id)S.activeGame=null;save();go({tab:'games'})}};
+}
+
+/* ===== Kids ===== */
+function vKids(){
+  $('#app').innerHTML=`<h1>Kids</h1>
+  ${S.players.map(p=>{const gs=S.games.filter(g=>g.playerId===p.id&&!g.deleted);return`
+   <button class="card gitem row" data-p="${p.id}"><div class="num" style="font-size:28px;font-weight:800;color:var(--accent);width:52px;text-align:center">${esc(p.num)}</div>
+   <div class="sp"><b>${esc(p.name)}</b><div class="small mute">${esc(p.team||'')}${p.team?' · ':''}${gs.length} game${gs.length===1?'':'s'}</div></div><span class="mute">›</span></button>`}).join('')}
+  <button class="btn pri full" id="add">＋ Add a kid</button>`;
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go({tab:'editkid',id:b.dataset.p}));
+  $('#add').onclick=()=>go({tab:'editkid'});
+}
+function vEditKid(){
+  const p=S.players.find(x=>x.id===view.id)||{};
+  $('#app').innerHTML=`<div class="row"><button class="btn" id="back">‹ Kids</button></div>
+  <h1>${p.id?'Edit kid':'Add a kid'}</h1>
+  <label>Name</label><input id="nm" value="${esc(p.name||'')}" placeholder="First name">
+  <label>Jersey #</label><input id="num" inputmode="numeric" value="${esc(p.num||'')}">
+  <label>Team (optional)</label><input id="team" value="${esc(p.team||'')}">
+  <button class="btn pri full" id="sv">Save</button>
+  ${p.id?'<button class="btn danger full" id="rm" style="margin-top:22px">Remove kid</button>':''}`;
+  $('#back').onclick=()=>go({tab:'kids'});
+  $('#sv').onclick=()=>{
+    const name=$('#nm').value.trim();if(!name)return toast('Add a name');
+    if(p.id){Object.assign(p,{name,num:$('#num').value.trim(),team:$('#team').value.trim(),updated:Date.now()})}
+    else S.players.push({id:uid(),name,num:$('#num').value.trim(),team:$('#team').value.trim(),updated:Date.now()});
+    save();go({tab:'kids'});
+  };
+  $('#rm')&&($('#rm').onclick=()=>{if(S.games.some(g=>g.playerId===p.id&&!g.deleted))return toast('Delete their games first');if(confirm('Remove '+p.name+'?')){p.deleted=true;S.players=S.players.filter(x=>x!==p);save();go({tab:'kids'})}});
+}
+
+/* ===== Sync (export / import) ===== */
+function vSync(){
+  const n=S.games.filter(g=>!g.deleted).length;
+  $('#app').innerHTML=`<h1>Sync</h1>
+  <div class="card"><b>Send to the Mac Mini</b>
+    <div class="small mute" style="margin:4px 0 6px">Saves every kid and game into one backup file. Tap, then AirDrop it to the Mini, or save it to Files.</div>
+    <button class="btn pri full" id="exp">Share backup file (${n} games)</button>
+    <button class="btn full" id="csv">Share spreadsheet (.csv)</button></div>
+  <div class="card"><b>Bring games in</b>
+    <div class="small mute" style="margin:4px 0 6px">Open a backup file from the other phone or the Mini. Games are merged: nothing already here is lost, and the newest edit of each game wins.</div>
+    <button class="btn full" id="imp">Open backup file…</button></div>
+  <div class="small mute" style="text-align:center">${S.lastSync?'Last sync: '+new Date(S.lastSync).toLocaleString():'Not synced yet'}</div>`;
+  $('#exp').onclick=exportJSON; $('#csv').onclick=exportCSV;
+  $('#imp').onclick=()=>$('#importFile').click();
+}
+async function shareFile(name,text,type){
+  const blob=new Blob([text],{type});
+  try{const f=new File([blob],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
+}
+async function exportJSON(){
+  const data={app:'courtside',version:1,exported:new Date().toISOString(),players:S.players,games:S.games};
+  if(await shareFile(`courtside-backup-${today()}.json`,JSON.stringify(data),'application/json')){S.lastSync=Date.now();save();vSync()}
+}
+function exportCSV(){
+  const head=['Kid','Jersey','Date','Opponent','Home/Away','Us','Them','Result','MIN','PTS','FGM','FGA','FG%','3PM','3PA','3P%','FTM','FTA','FT%','OREB','DREB','REB','AST','STL','BLK','DEF','TOV','PF','EFF','Notes'];
+  const q=v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=S.games.filter(g=>!g.deleted).sort((a,b)=>a.date.localeCompare(b.date)).map(g=>{const s=stats(g),p=player(g.playerId);
+    return[p.name,p.num,g.date,g.opp,g.home?'Home':'Away',g.us,g.them,result(g),s.min,s.pts,s.fgm,s.fga,s.fgp,s.P3M,s.p3a,s.p3p,s.FTM,s.fta,s.ftp,s.OREB,s.DREB,s.reb,s.AST,s.STL,s.BLK,s.DEF,s.TOV,s.PF,s.eff,g.notes].map(q).join(',')});
+  shareFile(`courtside-games-${today()}.csv`,[head.join(','),...rows].join('\n'),'text/csv');
+}
+$('#importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());if(d.app!=='courtside')throw 0;
+    let added=0,updated=0;
+    (d.players||[]).forEach(p=>{const m=S.players.find(x=>x.id===p.id);if(!m)S.players.push(p);else if((p.updated||0)>(m.updated||0))Object.assign(m,p)});
+    (d.games||[]).forEach(g=>{const i=S.games.findIndex(x=>x.id===g.id);
+      if(i<0){S.games.push(g);if(!g.deleted)added++}
+      else if((g.updated||0)>(S.games[i].updated||0)){S.games[i]=g;updated++}});
+    S.lastSync=Date.now();save();toast(`${added} new, ${updated} updated`);render();
+  }catch(err){toast("That isn't a Courtside backup file")}
+};
+
+/* ===== Boot ===== */
+if(S.activeGame&&S.games.find(g=>g.id===S.activeGame&&!g.done))view={tab:'track',id:S.activeGame};
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
